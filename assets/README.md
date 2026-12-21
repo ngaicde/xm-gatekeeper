@@ -93,5 +93,5 @@ IDs use label questions only.
 ## Licence
 
 The demo artwork in `source/` is original work released under the repository's
-[MIT Licence](../LICENSE). It contains no Ingress game artwork, production challenge
+[MIT + NO CLAUDE Licence](../LICENSE). It contains no Ingress game artwork, production challenge
 images or bot logos.

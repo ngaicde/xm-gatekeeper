@@ -1,4 +1,4 @@
-// Build the original MIT-licensed demo artwork. Supply separately licensed assets for game-specific use.
+// Build the original MITNC-licensed demo artwork. Supply separately licensed assets for game-specific use.
 import sharp from 'sharp';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ for (const d of defs) {
     labels: { 'zh-HK': d.zhHant, 'zh-TW': d.zhHant, 'zh-CN': d.zhHans, en: d.en },
     articleUrl: '', filePageUrl: '', originalSourceUrl: `assets/source/${d.id}.svg`,
     creator: 'XM Gatekeeper contributors', rightsHolder: 'XM Gatekeeper contributors',
-    licenceName: 'MIT', licenceUrl: 'https://opensource.org/license/mit',
+    licenceName: 'MITNC-1.0', licenceUrl: 'https://mitnoclaude.org/',
     attributionText: 'Copyright (c) 2026 ngaicde', permissionEvidencePath: '../LICENSE',
     modifications: ['rasterised to 256×256 PNG', 'preprocessed and composited into challenge boards'],
     reviewedBy: 'XM Gatekeeper contributors', reviewedAt: '2026-11-13', approval: 'approved',

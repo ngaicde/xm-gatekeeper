@@ -10,7 +10,7 @@
 [![Runtime](https://img.shields.io/badge/Bun-1.4.4-f472b6?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
 [![Framework](https://img.shields.io/badge/grammY-1.48-3b82f6?style=flat-square&logo=telegram&logoColor=white)](https://grammy.dev)
 [![Database](https://img.shields.io/badge/SQLite-WAL-003b57?style=flat-square&logo=sqlite&logoColor=white)](docs/architecture.md)
-[![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
 
 [Features](#features) · [Preview](#mini-app-preview) · [How It Works](#how-verification-works) · [Administration](#group-administration) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Docs](#documentation)
 
@@ -276,6 +276,8 @@ Read [docs/architecture.md](docs/architecture.md) for full details on concurrenc
 
 ## License & Disclaimer
 
-Source code and original geometric demo artwork are licensed under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party dependencies.
+Source code and original geometric demo artwork are licensed under the [MIT + NO CLAUDE License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party dependencies.
 
 **XM Gatekeeper** is an unofficial community project and is not affiliated with, endorsed by, or sponsored by Niantic Spatial. *Ingress* and its associated artwork are trademarks and property of Niantic Spatial.
+
+Earlier MIT releases and third-party contributions retain their [original MIT terms](LICENSE-MIT) where applicable. See [MITNC-1.0](https://mitnoclaude.org/) for the current project license.
