@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0
+
+The Telegram service now runs as a Go executable using telego and SQLite. The Mini App remains TypeScript. Browser checks use the Cap JavaScript SDK through Node.js. The project license is now MITNC-1.0.
+
+### Upgrading from 1.x
+
+- Drain the inbox, outbox and open verification requests, then stop the old process and take a database backup. The existing four schema migrations are compatible. Pending jobs and button actions use a new format.
+- Build with Go 1.26.11 or later and npm. Run `gatekeeper check` before switching PM2 to the new executable. See [deployment](docs/deployment.md).
+- Use `/group` and `/review` for private selection and decisions. Settings and keyword changes use text commands. Some administrative replies are English only.
+
 ## 1.0.0
 
 First stable release after over a month of live community testing across the alpha series:

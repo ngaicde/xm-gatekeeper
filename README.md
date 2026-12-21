@@ -6,7 +6,7 @@
 
 **Self-hosted verification and anti-spam guard for Ingress Telegram communities.**
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-0ea5e9?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v2.0.0-0ea5e9?style=flat-square)](CHANGELOG.md)
 [![Framework](https://img.shields.io/badge/telego-1.14.0-3b82f6?style=flat-square&logo=telegram&logoColor=white)](https://github.com/mymmrac/telego)
 [![Database](https://img.shields.io/badge/SQLite-WAL-003b57?style=flat-square&logo=sqlite&logoColor=white)](docs/architecture.md)
 [![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
@@ -126,6 +126,8 @@ The group owner runs `/setup` in the group. Send `/group` privately to choose a 
 The Go version uses text commands for settings and keyword changes. Older button callbacks are incompatible. Finish pending verifications before switching. Some administration replies are English only.
 
 ## Quick Start
+
+Upgrading from 1.x? Follow the [migration notes](CHANGELOG.md#200) before replacing the running process.
 
 ### Prerequisites
 
