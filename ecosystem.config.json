@@ -2,8 +2,8 @@
   "apps": [{
     "name": "ingress-guard",
     "cwd": "/srv/apps/ingress-guard",
-    "script": "/opt/bun/bin/bun",
-    "args": "--env-file=/srv/apps/ingress-guard/.env apps/bot/src/main.ts",
+    "script": "./bin/gatekeeper",
+    "args": "",
     "interpreter": "none",
     "instances": 1,
     "exec_mode": "fork",

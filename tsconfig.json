@@ -1,14 +1,21 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "Preserve",
+    "target": "ES2024",
+    "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "noEmit": true,
-    "types": ["bun"],
-    "skipLibCheck": true
+    "types": [
+      "node"
+    ],
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
-  "include": ["apps/**/*.ts", "packages/**/*.ts", "scripts/**/*.ts", "ops/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "apps/bot/src/cap-page/*.ts",
+    "apps/bot/src/globe.ts",
+    "scripts/page.ts",
+    "scripts/screenshot-pages.ts"
+  ]
 }

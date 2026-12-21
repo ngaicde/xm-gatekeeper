@@ -1,66 +1,17 @@
 # Deployment
 
-Use a separate bot and test group to validate your configuration before deploying. Back up the
-SQLite database before upgrades. First run the Quick start in the README.
+Run a single instance per database. Build on a compatible host with Go 1.26.11 or newer and Node.js 24. Use npm ci and npm run build. Ship bin/gatekeeper, the two emblem PNGs in apps/bot/src/cap, package.json, package-lock.json and the license files. Run npm ci --omit=dev in the release directory if Cap is enabled. Keep the existing reviewed assets outside the release and point ASSETS_DIR at them.
 
-## HTTPS, webhook and Cap
+Create a private .env in the working directory with absolute paths. Run gatekeeper migrate only for new installations or reviewed migrations while stopped. Run gatekeeper check to verify the schema, board bank, local Cap generator and legacy queues. The check does not register a webhook.
 
-1. Set a hostname and terminate HTTPS with a reverse proxy on the bot host.
-2. Configure `WEBHOOK_URL`, `WEBHOOK_SECRET`, `WEBHOOK_PORT`, `CAP_PUBLIC_URL`
-   and `CAP_SECRET` in the private environment file. Generate independent secrets,
-   for example with `openssl rand -hex 32`. The webhook and Cap URLs must share
-   an HTTPS origin and have different, non-root paths.
-3. Proxy `/tg/` and `/guard/` to `http://127.0.0.1:8788`. Keep the Bun listener
-   local; cap request bodies at 1 MiB. Do not cache or challenge these routes.
-   Preserve `X-Telegram-Bot-Api-Secret-Token` and the request body.
-4. In BotFather, enable the bot's Main Mini App and use the Cap page URL
-   (for example `https://bot.example.com/guard/verify`). Restart the bot after
-   changing this setting so it refreshes `has_main_web_app`.
-5. Start the bot. It registers its webhook without dropping pending updates.
-   Test a new arrival, a join request, a wrong answer, a timeout and review.
+Proxy the public webhook and Mini App routes over HTTPS to the loopback port, including all subpaths, Origin, Authorization and Telegram secret headers. Disable caching and interactive proxy challenges. Configure the Main Mini App in BotFather.
 
-A proxy such as Cloudflare may sit in front of the hostname. Use Full (strict)
-TLS with a valid origin certificate. Bypass cache and interactive bot challenges
-for the webhook and Cap routes, including their subpaths. Do not cache authenticated
-responses. Disabling a generic bot challenge does not disable webhook-secret or
-Mini App signature checks in this application.
+## PM2
 
-## Process supervision
+Adapt ecosystem.config.json to the deployment directory and process name. Use the dedicated service user for pm2 start ecosystem.config.json and pm2 save. Verify the executable path, stable PID, runtime_ready marker and getWebhookInfo for the expected bot.
 
-`ecosystem.config.json` is an example for `/srv/apps/ingress-guard`, Bun at
-`/opt/bun/bin/bun`, and one PM2 process named `ingress-guard`. Adjust paths before
-use. Run as a dedicated unprivileged account. Keep database, `.env`, temporary
-files and backups private. Configure compressed, bounded log rotation separately.
+For an existing appsvc installation, ops/apply-release.sh takes a staged release path, PM2 process name, previous ecosystem file and Linux binary SHA-256. The staged file is named gatekeeper.go1. This helper assumes the existing /guard/verify path, an explicit WEBHOOK_PORT and PM2 at /usr/local/bin/pm2. It saves the previous process config, stops only the named app, takes a checked snapshot and restores the prior process on failed startup checks.
 
-```sh
-pm2 start ecosystem.config.json
-pm2 save
-```
+## Backups and rollback
 
-The optional `ops/apply-release.sh` is for an existing installation using the
-example paths, account `appsvc`, `/usr/local/bin/pm2` and `/var/lib/appsvc` home.
-It expects a complete candidate at `<app>/backups/releases/<id>/candidate` with
-installed dependencies, built artwork, a validated bank, tests already passed,
-and the same database migration checksums. It does not install a server or stage
-files remotely. Inspect and adapt the script before using it. Cutover creates a
-consistent DB backup and retains the previous code; failures restore previous
-code. It refuses implicit schema changes. Database downgrade is never automatic.
-
-## Assets, upgrades and recovery
-
-Build banks offline with `bun run boards:build -- <new-output-directory> 300`.
-Replace the active bank only while stopped, along with the matching manifest and
-asset files. Keep old assets and code available for rollback. Demo geometric
-artwork is for integration testing; supply properly licensed production artwork.
-
-Run `bun --env-file=.env scripts/backup.ts /absolute/private/backup-directory`
-while stopped, or accept a short write stall. The backup script checks integrity
-and retains the newest seven snapshots. Store an off-host copy under your policy.
-Restore only with the process stopped, including SQLite WAL handling; preserve the
-current files before replacing them. Verify schema compatibility and run a test
-join after recovery. Telegram side effects already sent cannot be rolled back.
-
-`ops/preflight.ts` checks candidate assets, configuration and schema read-only.
-`ops/check-runtime.ts` consumes PM2 JSON on stdin and checks a matching startup
-marker plus the local Cap page when enabled. These are readiness checks, not a
-full human verification acceptance test. Never print PM2's complete environment.
+Run gatekeeper backup /absolute/private/directory for a consistent SQLite snapshot. Keep backups private and rotate them according to local policy. For rollback, drain pending activity, stop the new process and start only the named app from previous.config.json. Preserve the current database. Restoring a snapshot discards subsequent changes and requires separate reconciliation.

@@ -23,9 +23,9 @@ Generated files are excluded from version control and must be built locally.
 ## Building
 
 ```sh
-bun run assets:build                          # write items/*.png and manifest.json
-bun run boards:build -- assets/board-bank 40  # build a development board bank
-bun run assets:validate                       # check assets, hashes and translations
+npm run assets:build                          # write items/*.png and manifest.json
+npm run boards:build -- assets/board-bank 40  # build a development board bank
+npm run assets:validate                       # check assets, hashes and translations
 ```
 
 A bank of 40 boards is enough for development. For production evaluation, build a
@@ -35,7 +35,7 @@ larger bank, for example 300 boards (maximum 5000).
 
 The board builder never overwrites an existing directory. To replace a bank:
 
-1. Build into a new directory, e.g. `bun run boards:build -- assets/board-bank-v2 300`.
+1. Build into a new directory, e.g. `npm run boards:build -- assets/board-bank-v2 300`.
 2. Stop the bot.
 3. Replace the active bank with the new one.
 4. Start the bot.
@@ -59,7 +59,7 @@ licensed to use.
 ### Manifest fields
 
 Each entry in `manifest.json` is an `ItemAsset`, defined in
-[`packages/assets/src/index.ts`](../packages/assets/src/index.ts).
+[`scripts/assets.mjs`](../scripts/assets.mjs).
 
 | Field                    | Description                                              |
 | ------------------------ | -------------------------------------------------------- |
@@ -86,7 +86,7 @@ public download link does not, by itself, grant redistribution rights.
 ### Question types
 
 Picture questions ask the user to identify an item by its label. Item IDs listed in
-`FUNCTION_ITEMS` ([`packages/captcha/src/index.ts`](../packages/captcha/src/index.ts))
+`FUNCTION_ITEMS` ([`scripts/captcha.mjs`](../scripts/captcha.mjs))
 are recognised Ingress items and may instead be asked about by function. All other
 IDs use label questions only.
 

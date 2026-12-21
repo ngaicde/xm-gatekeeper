@@ -1,0 +1,13 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { secureRng } from "./core.mjs";
+import { LocalAssetStore } from "./assets.mjs";
+import { composeBoard, generateRound } from "./captcha.mjs";
+const out = process.argv[2];
+if (!out) throw new Error("usage: npx tsx scripts/sample-board.ts <out.jpg>");
+const store = new LocalAssetStore(join(import.meta.dirname, "..", "assets"));
+const round = generateRound(store.approvedIds(), secureRng);
+const images = await Promise.all(round.itemIds.map((id) => store.readApprovedAsset(id)));
+const png = await composeBoard(images, secureRng);
+writeFileSync(out, png);
+console.log(JSON.stringify({ bytes: png.byteLength, ...round }));

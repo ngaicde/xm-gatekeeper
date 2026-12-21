@@ -21,3 +21,4 @@ outputs/
 assets/items/
 assets/manifest.json
 assets/board-bank*/
+/bin/

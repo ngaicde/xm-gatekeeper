@@ -1,79 +1,71 @@
 #!/bin/sh
-# Server-side cutover. Invoked only after staging/install/preflight succeeds.
+# Run as root with an already staged release and the existing PM2 app name.
 set -eu
-app=$1
-release=$2
-case "$app" in /*) ;; *) echo 'app path must be absolute' >&2; exit 1;; esac
-case "$release" in "$app"/backups/releases/*) ;; *) echo 'invalid release path' >&2; exit 1;; esac
-release_id=${release#"$app"/backups/releases/}
-case "$release_id" in ''|*[!A-Za-z0-9_-]*) echo 'invalid release identifier' >&2; exit 1;; esac
-candidate=$release/candidate
-previous=$release/previous
-journal=$release/journal
-paths='apps packages scripts ops assets node_modules package.json bun.lock ecosystem.config.json tsconfig.json README.md docs'
-for path in $paths; do test -e "$candidate/$path"; done
-test -f "$app/.env"
-mkdir "$previous" "$journal"
-lock=$app/backups/.deploy-lock
-mkdir "$lock" || { echo 'Another deployment is active (or its lock needs inspection).' >&2; exit 1; }
-
-pm2() { sudo -u appsvc env PM2_HOME=/var/lib/appsvc/.pm2 HOME=/var/lib/appsvc /usr/local/bin/pm2 "$@"; }
-run_bun() { sudo -u appsvc env HOME=/var/lib/appsvc /opt/bun/bin/bun "$@"; }
-stopped=0
-committed=0
-rollback() {
-  status=$?
-  trap - EXIT HUP INT TERM
-  if [ "$stopped" = 1 ] && [ "$committed" = 0 ]; then
-    echo 'Release failed; restoring previous code. Database and session files are preserved.' >&2
-    # Never change code underneath a process we cannot stop.
-    if ! pm2 stop ingress-guard >/dev/null; then
-      echo 'Rollback blocked: could not stop the process. Previous files remain in the release directory.' >&2
-      exit 1
-    fi
-    for path in $paths; do
-      [ -f "$journal/$path" ] || continue
-      if [ -e "$previous/$path" ]; then
-        rm -rf -- "$app/$path"
-        mv "$previous/$path" "$app/$path"
-      elif [ "$(cat "$journal/$path")" = new ]; then
-        rm -rf -- "$app/$path"
-      fi
-    done
-    pm2 start "$app/ecosystem.config.json" --only ingress-guard >/dev/null || {
-      echo 'Previous code restored, but restart failed; inspect PM2 before retrying.' >&2; exit 1;
-    }
-  fi
-  rmdir "$lock"
-  [ "$status" -ne 0 ] || status=1
-  exit "$status"
+rel=$(cd "$1" && pwd)
+name=$2
+config=$3
+expected=$4
+cd "$rel"
+echo "$expected  gatekeeper.go1" | sha256sum -c -
+test -f .env
+test ! -e previous.config.json
+pm() { sudo -u appsvc env HOME=/var/lib/appsvc PM2_HOME=/var/lib/appsvc/.pm2 /usr/local/bin/pm2 "$@"; }
+run() { sudo -u appsvc env HOME=/var/lib/appsvc ./gatekeeper "$@"; }
+install -m 755 gatekeeper.go1 gatekeeper.next
+mv gatekeeper.next gatekeeper
+run check
+port=$(sed -n 's/^WEBHOOK_PORT=//p' .env | tr -d '"\r')
+test -n "$port"
+node - "$config" "$name" "$rel" <<'JS'
+const fs = require('node:fs')
+const [config,name,cwd]=process.argv.slice(2)
+const apps=JSON.parse(fs.readFileSync(config)).apps.filter(a=>a.name===name)
+if(apps.length!==1||!cwd.startsWith(apps[0].cwd+'/releases/')) throw Error("wrong PM2 app")
+fs.writeFileSync('previous.config.json',JSON.stringify({apps},null,2))
+const app={...apps[0],script:cwd+'/gatekeeper',args:[],cwd,interpreter:'none',instances:1,exec_mode:'fork',kill_timeout:15000}
+fs.writeFileSync('ecosystem.config.json',JSON.stringify({apps:[app]},null,2))
+JS
+pm describe "$name" >/dev/null
+rollback(){
+ trap - EXIT HUP TERM INT
+ pm delete "$name" >/dev/null 2>&1 || true
+ pm start "$rel/previous.config.json" --only "$name" >/dev/null
+ pm save >/dev/null
+ echo "Restored prior process" >&2
+ exit 1
 }
-trap rollback EXIT
-trap 'exit 1' HUP INT TERM
-# Validate under the deployment lock, before any interruption of the running version.
-run_bun --env-file="$app/.env" "$candidate/ops/preflight.ts" "$app"
-pm2 stop ingress-guard >/dev/null
-stopped=1
-# A failed or missing database backup must stop the release before any code moves.
-run_bun --env-file="$app/.env" "$app/scripts/backup.ts" "$app/backups"
-for path in $paths; do
-  if [ -e "$app/$path" ]; then
-    echo old > "$journal/$path"
-    mv "$app/$path" "$previous/$path"
-  else
-    echo new > "$journal/$path"
-  fi
-  mv "$candidate/$path" "$app/$path"
-done
-pm2 start "$app/ecosystem.config.json" --only ingress-guard >/dev/null
-healthy=0
+pm stop "$name" >/dev/null
+trap rollback EXIT HUP INT TERM
+run backup "$rel/snapshot"
+run check
+pm delete "$name" >/dev/null
+pm start "$rel/ecosystem.config.json" --only "$name" >/dev/null
+ready=0
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
-  sleep 3
-  if pm2 jlist | run_bun --env-file="$app/.env" "$app/ops/check-runtime.ts"; then healthy=1; break; fi
+ sleep 2
+ pid=$(pm pid "$name")
+ if test "$(readlink "/proc/$pid/exe")" = "$rel/gatekeeper" && curl -fsS --max-time 3 "http://127.0.0.1:$port/guard/verify" | grep -q '<title>XM Gatekeeper</title>'; then
+   sleep 3
+   if test "$(pm pid "$name")" = "$pid"; then ready=1; break; fi
+ fi
 done
-[ "$healthy" = 1 ] || { echo 'Candidate failed startup checks' >&2; exit 1; }
-pm2 save >/dev/null
-committed=1
-rmdir "$lock"
-trap - EXIT HUP INT TERM
-echo "Release verified. Previous code retained at $previous"
+test "$ready" = 1
+node --env-file=.env --input-type=module <<'JS'
+const {BOT_TOKEN,WEBHOOK_URL,WEBHOOK_PORT,CAP_PUBLIC_URL}=process.env
+try{
+ const {result}=await (await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getWebhookInfo',{signal:AbortSignal.timeout(8000)})).json()
+ if(result?.url!==WEBHOOK_URL)process.exit(1)
+ console.log("Webhook matched, pending",result.pending_update_count)
+ const base='http://127.0.0.1:'+WEBHOOK_PORT
+ const hook=await fetch(base+new URL(WEBHOOK_URL).pathname,{method:'POST',body:'{}'})
+ if(hook.status!==403)process.exit(1)
+ for(const path of ['', '/widget.js','/emblem-0.png','/emblem-1.png','/pako.js','/hashwx.wasm']){
+   const res=await fetch(base+new URL(CAP_PUBLIC_URL).pathname+path)
+   if(!res.ok||(await res.arrayBuffer()).byteLength<100)process.exit(1)
+ }
+ console.log('Cap assets and webhook authentication passed')
+}catch{console.error('Webhook or Cap health check failed');process.exit(1)}
+JS
+pm save >/dev/null
+trap - EXIT HUP TERM INT
+echo "Verified $name pid=$pid"

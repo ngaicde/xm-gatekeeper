@@ -4,7 +4,7 @@ The decorative globe in `apps/bot/src/globe.ts` contains a simplified sample fro
 Natural Earth 1:110m land data. Natural Earth data is public domain:
 https://www.naturalearthdata.com/about/terms-of-use/
 
-Runtime and development dependencies (including Bun, grammY, Sharp/libvips, Cap,
+Runtime and development dependencies (including Go, telego, modernc.org/sqlite, Node.js, Sharp/libvips, Cap,
 Cap Widget and Cap WASM) retain their respective licences. Consult the installed
 packages and upstream distributions for licence and notice requirements; the MITNC
 licence of this repository does not relicense dependencies.

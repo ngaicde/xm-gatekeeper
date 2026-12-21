@@ -9,11 +9,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v6
         with:
-          bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: bun scripts/screenshot-pages.ts /tmp/xm-pages
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsx scripts/screenshot-pages.ts /tmp/xm-pages
       - run: |
           mkdir -p /tmp/xm-browser
           cd /tmp/xm-browser

@@ -10,12 +10,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v6
         with:
-          bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: bun run assets:build
-      - run: bun run boards:build -- assets/board-bank 40
-      - run: bun run assets:validate
-      - run: bun run typecheck
-      - run: bun test
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm run assets:build
+      - run: npm run boards:build -- assets/board-bank 40
+      - run: npm run assets:validate
+      - run: npm run typecheck
+      - run: npm test

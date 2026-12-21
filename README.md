@@ -7,8 +7,7 @@
 **Self-hosted verification and anti-spam guard for Ingress Telegram communities.**
 
 [![Release](https://img.shields.io/badge/release-v1.0.0-0ea5e9?style=flat-square)](CHANGELOG.md)
-[![Runtime](https://img.shields.io/badge/Bun-1.4.4-f472b6?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
-[![Framework](https://img.shields.io/badge/grammY-1.48-3b82f6?style=flat-square&logo=telegram&logoColor=white)](https://grammy.dev)
+[![Framework](https://img.shields.io/badge/telego-1.14.0-3b82f6?style=flat-square&logo=telegram&logoColor=white)](https://github.com/mymmrac/telego)
 [![Database](https://img.shields.io/badge/SQLite-WAL-003b57?style=flat-square&logo=sqlite&logoColor=white)](docs/architecture.md)
 [![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
 
@@ -31,8 +30,8 @@ Newcomers remain muted until verified, or for approval-gated groups, complete th
 - **Direct Joins & Private Join Requests:** Mutes self-joining members in-group until they pass two consecutive picture rounds, or screens join-request applicants privately with a single round after Cap verification.
 - **Risk Control & Automated Moderation:** Per-group message keyword filtering (including edits and quoted text/polls) with 3-strike escalation (`1h mute → 24h mute → ban`) plus an instant, in-memory banned-name list (`/bannames`).
 - **Raid Protection & Clean Group Chat:** One-command `/raid on` switches new arrivals to manual review; automatically removes join/leave service messages, expires group notices, and sends ban confirmations privately to administrators.
-- **Trilingual Experience:** Full support for **English**, **简体中文**, and **繁體中文**, persisted per user across both verification flows and administrator controls.
-- **Crash-Resilient Architecture:** Durable SQLite inbox/outbox queues, bounded outbox workers, session-bound opaque callback tokens, and startup recovery.
+- **Language selection** for the Mini App and picture questions in English, Traditional Chinese and Simplified Chinese.
+- **Go backend** with telego, a durable SQLite inbox and restartable verification state. Cap runs its upstream JavaScript SDK through Node.js.
 
 ---
 
@@ -110,49 +109,27 @@ Promote the bot to **Administrator** in your supergroup with these three permiss
 | **Invite users via link** | Approve or decline Telegram join requests |
 | **Delete messages** | Remove keyword-matched spam, expired notices, and join/departure service messages |
 
-### 2. Onboarding & Language Setup
+### 2. Onboarding and commands
 
-1. Open a private chat with the bot and send `/setup` (starting a private chat also allows you to receive moderation alerts and ban confirmations).
-2. Select your supergroup, verify the permission checklist, and enable the guard.
-3. Run `/language` in private chat to set your personal language for admin panels, moderation replies, alerts, and your own verification prompts. The group default language in `/settings` applies to users without a saved preference.
-4. Test both a **direct join** and a **join request** using a secondary Telegram account before rolling out widely.
+The group owner runs `/setup` in the group. Send `/group` privately to choose a group. Each management command checks Telegram permissions again.
 
-### 3. Command Reference
+| Command | Usage |
+| --- | --- |
+| `/status`, `/audit` | Show guard status and recent activity |
+| `/settings` | Show settings. Change them with e.g. `/settings challengeTimeoutSec 90` or `/settings quarantine off` |
+| `/review` | Approve, retry or decline a request |
+| `/raid on`, `/raid off` | Route new arrivals to manual review or resume automatic checks |
+| `/keywords`, `/bannames` | List entries. Append `add <keyword>` or `remove <keyword>` to edit |
+| `/ban`, `/mute`, `/unban` | Use a reply, numeric ID or a recently observed and reconfirmed @username. Mute accepts durations such as `2h` |
+| `/language`, `/help`, `/whoami` | Set verification language, view help or see your IDs |
 
-| Command | Scope | Description |
-| --- | --- | --- |
-| `/setup` | Private / Group | Guided onboarding, permission check, and guard activation |
-| `/group` | Private | Switch the active managed group |
-| `/status` | Private | Inspect guard health, pending counts, and active protection toggles |
-| `/settings` | Private | Configure deadlines, attempt limits, group language, timezone, retention, and toggles |
-| `/review` | Private | Approve, decline, or grant another attempt for manual review cases |
-| `/raid on` · `/raid off` | Private | Route all new arrivals to manual review during a raid, or resume normal checks |
-| `/keywords` | Private | Manage message risk-control keywords (interactive add/remove panel or inline list) |
-| `/bannames` | Private | Manage banned-name keywords checked against first name, last name, and `@username` |
-| `/ban` · `/mute` · `/unban` | Group / Private | Moderate a user by replying in-group, numeric ID, or known `@username` (e.g., `/mute 2h`) |
-| `/audit` | Private | Inspect recent verification outcomes and moderation actions |
-| `/language` | Private | Choose your personal UI and alert language |
-| `/help` · `/whoami` | Private / Any | View command help or check your Telegram user ID and data centre |
-
-> [!TIP]
-> Moderation commands (`/ban`, `/mute`, `/unban`) re-verify the issuing administrator's current group permissions before taking effect. Default mute duration is `1h` when omitted.
-
-### 4. Risk Control & Group Hygiene
-
-- **Message Keyword Escalation (`/keywords`):** Matches normal messages, edited messages, and quoted text (including cross-chat quotes and quoted polls). Matching messages are deleted automatically, and strikes accumulate over a 30-day window:
-  - **Strike 1:** `1 hour` mute + temporary group warning
-  - **Strike 2:** `24 hour` mute + temporary group warning
-  - **Strike 3:** Permanent ban + private administrator alert
-- **Instant Name Bans (`/bannames`):** Checked in memory only (names are never stored in SQLite) against first name, last name, and `@username`. Administrators are exempt. Matches immediately decline join requests, ban newcomers before verification starts, or delete messages and ban senders without posting a noisy group notice.
-- **Clean Group Chat:** In enabled groups, the bot automatically deletes incoming join/departure service messages (including Telegram's removal notices), removes group review notices after 1 minute, omits spam display names from public warnings, and sends manual ban confirmations privately to the acting administrator.
-
----
+The Go version uses text commands for settings and keyword changes. Older button callbacks are incompatible. Finish pending verifications before switching. Some administration replies are English only.
 
 ## Quick Start
 
 ### Prerequisites
 
-- **[Bun](https://bun.sh) `1.4.4`** (tested runtime)
+- **Go 1.26.11+ and Node.js 24.12+** (tested runtime)
 - A Telegram bot token from [@BotFather](https://t.me/BotFather)
 - **Single-process rule:** Run exactly **one** bot process per SQLite database (do not use PM2 cluster mode or share one SQLite file across hosts)
 
@@ -162,10 +139,11 @@ Promote the bot to **Administrator** in your supergroup with these three permiss
 git clone https://github.com/ngaicde/xm-gatekeeper.git
 cd xm-gatekeeper
 
-bun install --frozen-lockfile
-bun run assets:build
-bun run boards:build -- assets/board-bank 40
-bun run assets:validate
+npm ci
+npm run build
+npm run assets:build
+npm run boards:build -- assets/board-bank 40
+npm run assets:validate
 ```
 
 > [!IMPORTANT]
@@ -173,37 +151,36 @@ bun run assets:validate
 
 ### 2. Configure Environment
 
-Create a private `.env` file and directories for SQLite storage and temporary board files:
+Create a private `.env` file and directories for SQLite storage:
 
 ```sh
 cp .env.example .env
 chmod 600 .env
-mkdir -p data tmp
+mkdir -p data
 ```
 
-Edit `.env` and set your `BOT_TOKEN` along with **absolute paths** for `DATABASE_PATH`, `ASSETS_DIR`, and `BOARD_TEMP_DIR`:
+Edit `.env` and set your `BOT_TOKEN` along with **absolute paths** for `DATABASE_PATH` and `ASSETS_DIR`:
 
 ```dotenv
 BOT_TOKEN=123456:replace_with_your_bot_token
 DATABASE_PATH=/absolute/path/to/xm-gatekeeper/data/guard.sqlite
 ASSETS_DIR=/absolute/path/to/xm-gatekeeper/assets
-BOARD_TEMP_DIR=/absolute/path/to/xm-gatekeeper/tmp
 ```
 
 ### 3. Verify, Migrate & Start
 
 ```sh
-bun run typecheck
-bun test --timeout 60000
-bun run migrate
-bun start
+npm run typecheck
+npm test
+npm run migrate
+npm start
 ```
 
 This starts XM Gatekeeper in **long-polling mode** using two picture rounds, ideal for local testing and evaluation.
 
 ### Enabling HTTPS Webhook & Cap Mini App (Production)
 
-To enable the **Faction + Cap Mini App** stage, configure a reverse proxy with HTTPS in front of the local Bun listener and uncomment all five webhook/Cap variables in `.env`:
+To enable the **Faction + Cap Mini App** stage, configure a reverse proxy with HTTPS in front of the local Go listener and uncomment all five webhook/Cap variables in `.env`:
 
 ```dotenv
 WEBHOOK_URL=https://bot.example.com/tg/webhook
@@ -216,7 +193,7 @@ CAP_SECRET=<independent-random-url-safe-secret-min-32-chars>
 Key requirements:
 1. `WEBHOOK_URL` and `CAP_PUBLIC_URL` must share the same HTTPS origin and use distinct non-root paths.
 2. `WEBHOOK_SECRET` and `CAP_SECRET` must be independent high-entropy values (e.g., `openssl rand -hex 32`).
-3. Reverse-proxy `/tg/` and `/guard/` to `http://127.0.0.1:8788`, keeping the Bun listener loopback-only and bypassing CDN caching or interactive proxy bot challenges on these routes.
+3. Reverse-proxy `/tg/` and `/guard/` to `http://127.0.0.1:8788`, keeping the Go listener loopback-only and bypassing CDN caching or interactive proxy bot challenges on these routes.
 4. Enable the **Main Mini App** in [@BotFather](https://t.me/BotFather) pointing to `CAP_PUBLIC_URL`, then restart the bot so it refreshes `has_main_web_app`.
 
 For full reverse-proxy rules, PM2 supervision, backups, and rollback procedures, see [docs/deployment.md](docs/deployment.md). Using an AI coding agent to provision your server? Copy the ready-made checklist in [docs/assisted-setup.md](docs/assisted-setup.md).
@@ -225,54 +202,7 @@ For full reverse-proxy rules, PM2 supervision, backups, and rollback procedures,
 
 ## Architecture
 
-XM Gatekeeper is structured as a Bun workspace monorepo with strict domain boundaries so business logic can be tested without a live Telegram connection:
-
-```text
-xm-gatekeeper/
-├── apps/
-│   └── bot/             # Telegram routes, webhook/polling intake, Cap Mini App HTTP server,
-│                        # verification engine, risk control, admin panels & outbox workers
-├── packages/
-│   ├── core/            # Config parsing, policy constants, clocks, CSPRNG & redacted logging
-│   ├── database/        # Versioned SQLite migrations, transactional inbox/outbox & repositories
-│   ├── assets/          # Reviewed image manifest loader, path safety & SHA-256 verification
-│   ├── captcha/         # Question selection, Sharp preprocessing & 6-panel board composition
-│   └── i18n/            # Complete English, Simplified Chinese & Traditional Chinese catalogues
-├── scripts/             # DB migration, asset/board-bank builders, backup & screenshot helpers
-├── ops/                 # Read-only preflight checks, PM2 runtime health check & release cutover
-└── tests/               # End-to-end flow, queue atomicity, Cap, concurrency & risk-control suites
-```
-
-**Design highlights:**
-- **Durable Inbox / Outbox:** Both webhook and polling updates persist to SQLite before processing. State transitions enqueue Telegram API side effects atomically in the same transaction, drained by bounded workers with retries and startup recovery.
-- **Offline Board Banks:** Challenge grids are pre-rendered with `sharp` before deployment. At runtime, the bot picks boards from the validated bank, mints unique per-session callbacks, and reuses Telegram `file_id`s for identical image bytes.
-
-Read [docs/architecture.md](docs/architecture.md) for full details on concurrency limits, delivery semantics, and extending the codebase.
-
----
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [Deployment Guide](docs/deployment.md) | HTTPS reverse proxy, Cloudflare rules, PM2 supervision, backups & rollback |
-| [Architecture Overview](docs/architecture.md) | Package boundaries, durable inbox/outbox design, concurrency & extension guide |
-| [Challenge Assets](assets/README.md) | Board-bank workflow, custom Ingress artwork manifest schema & licensing rules |
-| [Assisted Setup Prompt](docs/assisted-setup.md) | Copy-paste deployment prompt for coding agents & README screenshot reproduction |
-| [Environment Reference](.env.example) | All configuration keys, queue limits, and webhook/Cap settings |
-| [Changelog](CHANGELOG.md) | Release history and feature notes |
-| [Security Policy](SECURITY.md) | Operational security guidance, data retention notes & vulnerability reporting |
-| [Third-Party Notices](THIRD_PARTY_NOTICES.md) | Dependency licences and attributions |
-
----
-
-## Security & Privacy
-
-- Never commit `.env`, SQLite databases, backups, or production logs. Keep runtime files owned by a dedicated unprivileged account.
-- SQLite stores verification state, Telegram user/group IDs, minimal username mappings for moderation, audit logs, and delivery metadata; banned-name checks are performed strictly in memory.
-- Please report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-
----
+See [architecture](docs/architecture.md) for the Go service, [deployment](docs/deployment.md) for PM2 and backups, [assets](assets/README.md) for offline picture generation and [security](SECURITY.md) for data handling and reporting.
 
 ## License & Disclaimer
 
