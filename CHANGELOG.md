@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+Use hello@imisshoenn.com for private security reports. The clone instructions and asset tooling now point to the imisshoenn repository.
+
 ## 2.0.0
 
 The Telegram service now runs as a Go executable using telego and SQLite. The Mini App remains TypeScript. Browser checks use the Cap JavaScript SDK through Node.js. The project license is now MITNC-1.0.
