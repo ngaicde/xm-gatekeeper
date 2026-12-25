@@ -20,7 +20,7 @@ for (const d of defs) {
     rightsHolder: "XM Gatekeeper contributors",
     licenceName: "MITNC-1.0",
     licenceUrl: "https://mitnoclaude.org/",
-    attributionText: "Copyright (c) 2026 ngaicde",
+    attributionText: "Copyright (c) 2026 roastane",
     permissionEvidencePath: "../LICENSE",
     modifications: ["rasterised to 256\xD7256 PNG", "preprocessed and composited into challenge boards"],
     reviewedBy: "XM Gatekeeper contributors",

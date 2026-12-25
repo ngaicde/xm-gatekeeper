@@ -138,7 +138,7 @@ Upgrading from 1.x? Follow the [migration notes](CHANGELOG.md#200) before replac
 ### 1. Install Dependencies & Build the Image Bank
 
 ```sh
-git clone https://github.com/ngaicde/xm-gatekeeper.git
+git clone https://github.com/roastane/xm-gatekeeper.git
 cd xm-gatekeeper
 
 npm ci
